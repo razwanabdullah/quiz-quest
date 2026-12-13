@@ -3,12 +3,10 @@ extends Control
 ## The whole UI is built in code so it is easy to read and change.
 
 const Questions = preload("res://scripts/questions.gd")
+const Rules = preload("res://scripts/rules.gd")
 
 const SAVE_PATH := "user://save.cfg"
-const QUESTIONS_PER_ROUND := 10
-const TIME_PER_QUESTION := 15.0
-const POINTS_CORRECT := 100
-const POINTS_PER_SECOND_LEFT := 10
+const TIME_PER_QUESTION := Rules.TIME_PER_QUESTION
 
 const COLOR_BG := Color("#14112b")
 const COLOR_CARD := Color("#241f4a")
@@ -73,9 +71,7 @@ func _notification(what: int) -> void:
 
 func _start_game() -> void:
 	round_id += 1
-	var pool: Array = Questions.ALL.duplicate(true)
-	pool.shuffle()
-	round_questions = pool.slice(0, mini(QUESTIONS_PER_ROUND, pool.size()))
+	round_questions = Rules.pick_round(Questions.ALL)
 	current_index = 0
 	score = 0
 	correct_count = 0
@@ -91,12 +87,11 @@ func _show_question() -> void:
 	question_label.text = q["q"]
 
 	# Shuffle the options and remember where the right one ended up.
-	var order := [0, 1, 2, 3]
-	order.shuffle()
-	current_correct = order.find(int(q["answer"]))
+	var shuffled := Rules.shuffle_options(q)
+	current_correct = shuffled["correct"]
 	for i in 4:
 		var b := option_buttons[i]
-		b.text = q["options"][order[i]]
+		b.text = shuffled["options"][i]
 		b.disabled = false
 		_style_button(b, COLOR_CARD)
 
@@ -112,8 +107,7 @@ func _on_answer(choice: int) -> void:
 	var my_round := round_id
 
 	if choice == current_correct:
-		var bonus := int(ceil(maxf(time_left, 0.0))) * POINTS_PER_SECOND_LEFT
-		score += POINTS_CORRECT + bonus
+		score += Rules.points_for(true, time_left)
 		correct_count += 1
 
 	for b in option_buttons:
@@ -136,15 +130,7 @@ func _on_answer(choice: int) -> void:
 
 func _show_results() -> void:
 	var total := round_questions.size()
-	var ratio := float(correct_count) / float(total)
-	if ratio >= 0.9:
-		result_title.text = "Genius!"
-	elif ratio >= 0.6:
-		result_title.text = "Great job!"
-	elif ratio >= 0.3:
-		result_title.text = "Not bad!"
-	else:
-		result_title.text = "Keep practising!"
+	result_title.text = Rules.result_title(correct_count, total)
 
 	var text := "You got %d of %d right\nScore: %d" % [correct_count, total, score]
 	if score > best_score:

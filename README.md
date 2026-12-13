@@ -1,6 +1,11 @@
 # Quiz Quest
 
+[![tests](https://github.com/razwanabdullah/quiz-quest/actions/workflows/tests.yml/badge.svg)](https://github.com/razwanabdullah/quiz-quest/actions/workflows/tests.yml)
+![Godot 4.4](https://img.shields.io/badge/Godot-4.4-478cbf)
+
 A fast, colourful trivia game for Android, built with Godot 4 and GDScript.
+
+![Quiz Quest screens](docs/screens.jpg)
 
 ## How it plays
 
@@ -25,16 +30,33 @@ Edit `scripts/questions.gd`. Each line is one question:
 {"category": "Science", "q": "Your question?", "options": ["A", "B", "C", "D"], "answer": 0},
 ```
 
-`answer` is the position of the correct option, counting from 0.
+`answer` is the position of the correct option, counting from 0. Run the tests afterwards: they
+catch a wrong answer index, a missing option or a duplicate question.
 
 ## Project structure
 
 ```
 project.godot        Project settings (portrait 720×1280, mobile renderer)
 main.tscn            Main scene
-scripts/main.gd      Game logic and UI (built in code)
+scripts/main.gd      Game flow and UI (built in code)
+scripts/rules.gd     Game rules as pure functions: scoring, rounds, shuffling, validation
 scripts/questions.gd Question bank
+tests/run_tests.gd   Headless test runner
 ```
+
+## Tests
+
+The rules live in `scripts/rules.gd`, apart from the UI, so they can be tested headless with no
+add-ons. GitHub Actions runs them with Godot 4.4.1 on every push.
+
+```
+godot --headless --path . -s tests/run_tests.gd
+```
+
+The tests cover scoring (speed bonus, rounding, clamping), result titles, round picking (no
+repeats, seeded and repeatable), option shuffling (the right answer is tracked wherever it lands),
+and they validate every question in the bank: four distinct options, an answer index in range, and
+no duplicate questions. A smoke test checks that the main scene and game script load.
 
 ## Roadmap
 
