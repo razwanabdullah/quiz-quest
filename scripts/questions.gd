@@ -1,0 +1,38 @@
+extends RefCounted
+## Question bank. To add a question, copy one line and edit it.
+## "answer" is the index (0-3) of the correct option in "options".
+
+const ALL := [
+	{"category": "Science", "q": "Which is the largest planet in our solar system?", "options": ["Saturn", "Jupiter", "Neptune", "Earth"], "answer": 1},
+	{"category": "Science", "q": "What is the chemical symbol for gold?", "options": ["Gd", "Go", "Au", "Ag"], "answer": 2},
+	{"category": "Geography", "q": "How many continents are there on Earth?", "options": ["5", "6", "7", "8"], "answer": 2},
+	{"category": "Geography", "q": "What is the capital of Australia?", "options": ["Sydney", "Melbourne", "Perth", "Canberra"], "answer": 3},
+	{"category": "Science", "q": "Which is the fastest land animal?", "options": ["Cheetah", "Lion", "Horse", "Greyhound"], "answer": 0},
+	{"category": "Arts", "q": "Who painted the Mona Lisa?", "options": ["Michelangelo", "Leonardo da Vinci", "Raphael", "Vincent van Gogh"], "answer": 1},
+	{"category": "Science", "q": "At sea level, water boils at what temperature?", "options": ["90 °C", "100 °C", "110 °C", "120 °C"], "answer": 1},
+	{"category": "Geography", "q": "Which is the largest ocean on Earth?", "options": ["Atlantic", "Indian", "Arctic", "Pacific"], "answer": 3},
+	{"category": "Science", "q": "What is the hardest natural substance?", "options": ["Iron", "Quartz", "Diamond", "Granite"], "answer": 2},
+	{"category": "Math", "q": "How many sides does a hexagon have?", "options": ["5", "6", "7", "8"], "answer": 1},
+	{"category": "Geography", "q": "What is the national flower of Bangladesh?", "options": ["Rose", "Lotus", "Water lily", "Sunflower"], "answer": 2},
+	{"category": "Science", "q": "Which planet is known as the Red Planet?", "options": ["Venus", "Mars", "Mercury", "Jupiter"], "answer": 1},
+	{"category": "Math", "q": "What is the smallest prime number?", "options": ["0", "1", "2", "3"], "answer": 2},
+	{"category": "Arts", "q": "Who wrote \"Romeo and Juliet\"?", "options": ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"], "answer": 1},
+	{"category": "Science", "q": "Which gas do plants absorb from the air for photosynthesis?", "options": ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], "answer": 2},
+	{"category": "Geography", "q": "What is the currency of Japan?", "options": ["Yuan", "Won", "Yen", "Ringgit"], "answer": 2},
+	{"category": "Science", "q": "How many bones are in the adult human body?", "options": ["186", "206", "226", "256"], "answer": 1},
+	{"category": "Geography", "q": "What is the tallest mountain above sea level?", "options": ["K2", "Kangchenjunga", "Mount Everest", "Lhotse"], "answer": 2},
+	{"category": "Geography", "q": "Which language has the most native speakers?", "options": ["English", "Spanish", "Hindi", "Mandarin Chinese"], "answer": 3},
+	{"category": "History", "q": "In which year did humans first land on the Moon?", "options": ["1965", "1969", "1972", "1975"], "answer": 1},
+	{"category": "Math", "q": "What is the square root of 144?", "options": ["10", "11", "12", "14"], "answer": 2},
+	{"category": "Science", "q": "Water freezes at what temperature in Fahrenheit?", "options": ["0 °F", "32 °F", "50 °F", "100 °F"], "answer": 1},
+	{"category": "Geography", "q": "What is the largest hot desert in the world?", "options": ["Gobi", "Kalahari", "Sahara", "Thar"], "answer": 2},
+	{"category": "Science", "q": "Roughly how fast does light travel?", "options": ["3,000 km/s", "30,000 km/s", "300,000 km/s", "3,000,000 km/s"], "answer": 2},
+	{"category": "History", "q": "Who is credited with inventing the telephone?", "options": ["Thomas Edison", "Nikola Tesla", "Alexander Graham Bell", "Guglielmo Marconi"], "answer": 2},
+	{"category": "Geography", "q": "What is the capital of Canada?", "options": ["Toronto", "Ottawa", "Vancouver", "Montreal"], "answer": 1},
+	{"category": "Science", "q": "Which organ pumps blood around the body?", "options": ["Liver", "Lungs", "Heart", "Kidney"], "answer": 2},
+	{"category": "Sports", "q": "How many players does a cricket team have on the field?", "options": ["9", "10", "11", "12"], "answer": 2},
+	{"category": "Science", "q": "What is the largest mammal on Earth?", "options": ["African elephant", "Blue whale", "Giraffe", "Sperm whale"], "answer": 1},
+	{"category": "Science", "q": "Who developed the theory of relativity?", "options": ["Isaac Newton", "Albert Einstein", "Niels Bohr", "Galileo Galilei"], "answer": 1},
+	{"category": "Geography", "q": "What is the main language spoken in Brazil?", "options": ["Spanish", "Portuguese", "French", "English"], "answer": 1},
+	{"category": "Science", "q": "What is the chemical formula for water?", "options": ["CO2", "H2O", "O2", "NaCl"], "answer": 1},
+]
