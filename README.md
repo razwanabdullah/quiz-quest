@@ -69,6 +69,10 @@ no duplicate questions. A smoke test checks that the main scene and game script 
 
 **13 Dec 2026:** Playable first version: menu, 10-question rounds, timer, speed bonus, results screen and saved best score.
 
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
 ## Author
 
 **Razwan Abdullah** · [GitHub](https://github.com/razwanabdullah) · [LinkedIn](https://www.linkedin.com/in/razwan-abdullah/)
