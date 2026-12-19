@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Quest · Web demo</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Play a browser demo of Quiz Quest, a trivia game for Android built with Godot 4.">
+<style>
+  :root { --bg:#14112b; --card:#241f4a; --accent:#ffb627; --correct:#2ecc71; --wrong:#e74c3c; --text:#f5f3ff; --muted:#a9a3d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text);
+         font: 18px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; }
+  main { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; padding: 24px 20px; display: flex; flex-direction: column; justify-content: center; gap: 16px; text-align: center; }
+  main.playing { justify-content: flex-start; }
+  section { display: flex; flex-direction: column; gap: 16px; }
+  [hidden] { display: none !important; }
+  h1 { margin: 0; font-size: 3rem; color: var(--accent); }
+  .muted { color: var(--muted); margin: 0; }
+  .badge { align-self: center; border: 1px solid var(--muted); color: var(--muted); border-radius: 999px; padding: 2px 12px; font-size: .8rem; }
+  button { font: inherit; font-size: 1.1rem; min-height: 60px; width: 100%; padding: 12px 16px; border: 0; border-radius: 16px;
+           background: var(--card); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:focus-visible, h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  .primary { background: var(--accent); color: var(--bg); font-weight: 700; }
+  /* dark text keeps 4.5:1 contrast on the green and red answer colours */
+  .correct { background: var(--correct) !important; color: var(--bg) !important; }
+  .wrong { background: var(--wrong) !important; color: var(--bg) !important; }
+  .top { display: flex; justify-content: space-between; color: var(--muted); }
+  .top #score { color: var(--accent); }
+  progress { width: 100%; height: 12px; appearance: none; border: 0; border-radius: 6px; background: var(--card); overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--card); }
+  progress::-webkit-progress-value { background: var(--accent); }
+  progress::-moz-progress-bar { background: var(--accent); }
+  #category { margin: 8px 0 0; color: var(--accent); letter-spacing: .08em; font-size: .9rem; }
+  h2 { margin: 0; background: var(--card); border-radius: 20px; padding: 28px 20px; min-height: 160px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+  #options { display: grid; gap: 12px; }
+  #feedback { min-height: 1.4em; margin: 0; font-weight: 600; }
+  #result-title { font-size: 2.6rem; }
+  #result-detail { white-space: pre-line; font-size: 1.2rem; margin: 0; }
+  footer { text-align: center; padding: 12px; font-size: .85rem; color: var(--muted); }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main id="app">
+  <section id="menu">
+    <h1>Quiz Quest</h1>
+    <p class="muted">How much do you really know?</p>
+    <p class="badge">Web demo · the game is built for Android with Godot</p>
+    <button id="play" class="primary" disabled>Play</button>
+    <p id="best" class="muted"></p>
+  </section>
+
+  <section id="game" hidden>
+    <div class="top"><span id="progress"></span><span id="score"></span></div>
+    <progress id="timer" max="15" aria-label="Time left"></progress>
+    <p id="category"></p>
+    <h2 id="question" tabindex="-1"></h2>
+    <div id="options"></div>
+    <p id="feedback" aria-live="polite"></p>
+  </section>
+
+  <section id="result" hidden>
+    <h1 id="result-title" tabindex="-1"></h1>
+    <p id="result-detail" aria-live="polite"></p>
+    <button id="again" class="primary">Play again</button>
+    <button id="to-menu">Menu</button>
+  </section>
+</main>
+<footer>Web demo of <a href="https://github.com/razwanabdullah/quiz-quest">Quiz Quest</a> · Esc returns to the menu · by Razwan Abdullah</footer>
+
+<script>
+// Rules ported from scripts/rules.gd. The questions are read from scripts/questions.gd
+// (copied next to this page by the Pages workflow), so the demo never drifts from the game.
+const QUESTIONS_PER_ROUND = 10, TIME_PER_QUESTION = 15, POINTS_CORRECT = 100, POINTS_PER_SECOND_LEFT = 10;
+
+function pointsFor(isCorrect, timeLeft) {
+  if (!isCorrect) return 0;
+  const secondsLeft = Math.ceil(Math.min(Math.max(timeLeft, 0), TIME_PER_QUESTION));
+  return POINTS_CORRECT + secondsLeft * POINTS_PER_SECOND_LEFT;
+}
+
+function shuffle(arr, rand = Math.random) {  // Fisher-Yates
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const pickRound = (bank, rand) => shuffle(bank.slice(), rand).slice(0, QUESTIONS_PER_ROUND);
+
+function shuffleOptions(q, rand) {
+  const order = shuffle(q.options.map((_, i) => i), rand);
+  return { options: order.map(i => q.options[i]), correct: order.indexOf(q.answer) };
+}
+
+function resultTitle(correct, total) {
+  const ratio = total > 0 ? correct / total : 0;
+  return ratio >= 0.9 ? "Genius!" : ratio >= 0.6 ? "Great job!" : ratio >= 0.3 ? "Not bad!" : "Keep practising!";
+}
+
+// Each question line in questions.gd is a valid JSON object, so the list parses as JSON.
+// shortcut: breaks if questions.gd gets comments or GDScript-only syntax inside ALL; then export the bank to JSON instead.
+function parseBank(gd) {
+  const start = gd.indexOf("[", gd.indexOf("const ALL"));
+  return JSON.parse(gd.slice(start, gd.lastIndexOf("]") + 1).replace(/,\s*\]$/, "]"));
+}
+
+// Self-check, mirroring tests/run_tests.gd. A failure shows as a console error.
+(() => {
+  console.assert(pointsFor(true, 15) === 250 && pointsFor(true, 7.2) === 180 && pointsFor(true, 0) === 100, "points: correct");
+  console.assert(pointsFor(true, 99) === 250 && pointsFor(true, -3) === 100 && pointsFor(false, 10) === 0, "points: clamp and wrong");
+  console.assert(resultTitle(9, 10) === "Genius!" && resultTitle(6, 10) === "Great job!" && resultTitle(3, 10) === "Not bad!" && resultTitle(0, 0) === "Keep practising!", "result titles");
+  const q = { options: ["a", "b", "c", "d"], answer: 2 };
+  for (let n = 0; n < 50; n++) { const s = shuffleOptions(q); console.assert(s.options[s.correct] === "c" && new Set(s.options).size === 4, "shuffle tracks answer"); }
+  const r = pickRound([...Array(32).keys()]);
+  console.assert(r.length === 10 && new Set(r).size === 10, "round has 10 distinct questions");
+  console.assert(parseBank('const ALL := [\n\t{"q": "x \\"y\\"", "answer": 1},\n]')[0].q === 'x "y"', "parse questions.gd");
+})();
+
+// ─── Game flow, as in scripts/main.gd ───
+const $ = id => document.getElementById(id);
+const screens = ["menu", "game", "result"].map($);
+let bank = [], round = [], index = 0, correct = 0, score = 0, best = Number(localStorage.getItem("qq-best")) || 0;
+let correctIndex = 0, deadline = 0, answering = false, roundId = 0;
+
+const optionButtons = [0, 1, 2, 3].map(i => {
+  const b = document.createElement("button");
+  b.addEventListener("click", () => answer(i));
+  $("options").append(b);
+  return b;
+});
+
+function show(screen) {
+  screens.forEach(s => (s.hidden = s !== screen));
+  $("app").classList.toggle("playing", screen === $("game"));
+  $("best").textContent = "Best score: " + best;
+}
+
+function startGame() {
+  roundId++;
+  round = pickRound(bank);
+  index = correct = score = 0;
+  show($("game"));
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = round[index], s = shuffleOptions(q);
+  correctIndex = s.correct;
+  $("progress").textContent = `Question ${index + 1} / ${round.length}`;
+  $("score").textContent = "Score: " + score;
+  $("category").textContent = q.category.toUpperCase();
+  $("question").textContent = q.q;
+  $("feedback").textContent = "";
+  optionButtons.forEach((b, i) => { b.textContent = s.options[i]; b.disabled = false; b.className = ""; });
+  $("question").focus();
+  deadline = performance.now() + TIME_PER_QUESTION * 1000;
+  answering = true;
+  requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  if (!answering) return;
+  const left = (deadline - now) / 1000;
+  $("timer").value = Math.max(left, 0);
+  if (left <= 0) answer(-1);
+  else requestAnimationFrame(tick);
+}
+
+function answer(choice) {
+  if (!answering) return;
+  answering = false;
+  const myRound = roundId, timeLeft = (deadline - performance.now()) / 1000;
+  const right = round[index].options[round[index].answer];
+  if (choice === correctIndex) {
+    const pts = pointsFor(true, timeLeft);
+    score += pts; correct++;
+    $("feedback").textContent = `Correct! +${pts}`;
+  } else {
+    $("feedback").textContent = (choice < 0 ? "Time's up! " : "Wrong. ") + "The answer is " + right + ".";
+  }
+  optionButtons.forEach(b => (b.disabled = true));
+  optionButtons[correctIndex].className = "correct";
+  if (choice >= 0 && choice !== correctIndex) optionButtons[choice].className = "wrong";
+  $("score").textContent = "Score: " + score;
+  setTimeout(() => {
+    if (myRound !== roundId) return;  // the player left this round
+    if (++index < round.length) showQuestion();
+    else showResults();
+  }, 1200);
+}
+
+function showResults() {
+  let text = `You got ${correct} of ${round.length} right\nScore: ${score}`;
+  if (score > best) { best = score; localStorage.setItem("qq-best", best); text += "\nNew best score!"; }
+  else text += "\nBest: " + best;
+  $("result-title").textContent = resultTitle(correct, round.length);
+  $("result-detail").textContent = text;
+  show($("result"));
+  $("result-title").focus();
+}
+
+function toMenu() { answering = false; roundId++; show($("menu")); $("play").focus(); }
+
+$("play").addEventListener("click", startGame);
+$("again").addEventListener("click", startGame);
+$("to-menu").addEventListener("click", toMenu);
+// Esc stands in for the Android back button.
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("menu").hidden) toMenu(); });
+
+show($("menu"));
+fetch("questions.gd")
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => { bank = parseBank(t); $("play").disabled = false; })
+  .catch(() => { $("best").textContent = "Could not load the questions. Please reload the page."; });
+</script>
+</body>
+</html>

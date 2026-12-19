@@ -5,6 +5,8 @@
 
 A fast, colourful trivia game for Android, built with Godot 4 and GDScript.
 
+**Live demo:** [play the web demo in your browser](https://razwanabdullah.github.io/quiz-quest/) (an HTML/JS version of the same rules and questions).
+
 ![Quiz Quest screens](docs/screens.jpg)
 
 ## How it plays
@@ -21,6 +23,16 @@ A fast, colourful trivia game for Android, built with Godot 4 and GDScript.
 1. Install [Godot 4](https://godotengine.org/download) (standard version, 4.4 or newer).
 2. Open Godot → **Import** → select this folder's `project.godot`.
 3. Press **F5** to play.
+
+## Web demo
+
+`web/index.html` is a single page that plays the same rounds in a browser. It loads the questions
+from `scripts/questions.gd`, so new questions show up in the demo too. The `pages` workflow
+deploys it on every push to `main`. To try it locally:
+
+```
+cp scripts/questions.gd web/ && python3 -m http.server -d web
+```
 
 ## Add your own questions
 
@@ -42,6 +54,7 @@ scripts/main.gd      Game flow and UI (built in code)
 scripts/rules.gd     Game rules as pure functions: scoring, rounds, shuffling, validation
 scripts/questions.gd Question bank
 tests/run_tests.gd   Headless test runner
+web/index.html       Browser demo, deployed to GitHub Pages (reads scripts/questions.gd)
 ```
 
 ## Tests
